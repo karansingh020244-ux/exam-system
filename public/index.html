@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ExamFlow — Online Examination System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --white: #ffffff;
+    --gradient: linear-gradient(135deg, #6c63ff, #a855f7);
+    --gradient2: linear-gradient(135deg, #43e97b, #38f9d7);
+    --gradient3: linear-gradient(135deg, #ff6584, #ff9a56);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--accent); border-radius:3px; }
+
+  /* ── NAVBAR ── */
+  nav {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    background:rgba(10,10,15,0.85); backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+    padding:0 2rem;
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px;
+  }
+  .logo { font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; background:var(--gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .nav-tabs { display:flex; gap:0.25rem; }
+  .nav-tab {
+    padding:0.5rem 1rem; border-radius:8px; border:none; cursor:pointer;
+    font-family:'DM Sans',sans-serif; font-size:0.85rem; font-weight:500;
+    background:transparent; color:var(--muted); transition:all 0.2s;
+  }
+  .nav-tab:hover { color:var(--text); background:var(--card); }
+  .nav-tab.active { background:var(--accent); color:white; }
+
+  /* ── PAGES ── */
+  .page { display:none; padding:84px 2rem 2rem; max-width:1100px; margin:0 auto; animation:fadeUp 0.4s ease; }
+  .page.active { display:block; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── HERO ── */
+  .hero { text-align:center; padding:4rem 0 2rem; }
+  .hero h1 { font-family:'Syne',sans-serif; font-size:clamp(2.2rem,5vw,3.8rem); font-weight:800; line-height:1.1; margin-bottom:1rem; }
+  .hero h1 span { background:var(--gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero p { color:var(--muted); font-size:1.1rem; max-width:520px; margin:0 auto 2.5rem; }
+  .hero-stats { display:flex; gap:2rem; justify-content:center; flex-wrap:wrap; margin-bottom:2.5rem; }
+  .stat-pill { background:var(--card); border:1px solid var(--border); border-radius:100px; padding:0.6rem 1.4rem; font-size:0.9rem; color:var(--muted); }
+  .stat-pill span { color:var(--text); font-weight:600; }
+
+  /* ── CARDS ── */
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.25rem; }
+  .card {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:1.5rem; transition:all 0.25s; cursor:pointer; position:relative; overflow:hidden;
+  }
+  .card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gradient); opacity:0; transition:opacity 0.25s; }
+  .card:hover { border-color:var(--accent); transform:translateY(-3px); box-shadow:0 12px 40px rgba(108,99,255,0.15); }
+  .card:hover::before { opacity:1; }
+  .card-badge { display:inline-block; padding:0.25rem 0.75rem; border-radius:100px; font-size:0.75rem; font-weight:600; margin-bottom:0.75rem; }
+  .badge-purple { background:rgba(108,99,255,0.15); color:#a89fff; }
+  .badge-green { background:rgba(67,233,123,0.15); color:#43e97b; }
+  .badge-red { background:rgba(255,101,132,0.15); color:#ff6584; }
+  .card h3 { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; }
+  .card p { color:var(--muted); font-size:0.875rem; line-height:1.6; }
+  .card-meta { display:flex; gap:1rem; margin-top:1rem; flex-wrap:wrap; }
+  .meta-item { font-size:0.8rem; color:var(--muted); display:flex; align-items:center; gap:0.3rem; }
+  .card-actions { display:flex; gap:0.5rem; margin-top:1.25rem; }
+
+  /* ── BUTTONS ── */
+  .btn { padding:0.6rem 1.2rem; border-radius:10px; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:0.875rem; font-weight:500; transition:all 0.2s; }
+  .btn-primary { background:var(--gradient); color:white; }
+  .btn-primary:hover { opacity:0.9; transform:translateY(-1px); box-shadow:0 6px 20px rgba(108,99,255,0.35); }
+  .btn-secondary { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+  .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:rgba(255,101,132,0.15); color:#ff6584; border:1px solid rgba(255,101,132,0.3); }
+  .btn-danger:hover { background:rgba(255,101,132,0.25); }
+  .btn-success { background:var(--gradient2); color:#0a0a0f; font-weight:600; }
+  .btn-sm { padding:0.4rem 0.9rem; font-size:0.8rem; }
+  .btn-lg { padding:0.85rem 2rem; font-size:1rem; }
+
+  /* ── SECTION HEADER ── */
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; gap:1rem; flex-wrap:wrap; }
+  .section-title { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:700; }
+  .section-title span { background:var(--gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+  /* ── MODAL ── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); z-index:200; align-items:center; justify-content:center; padding:1rem; }
+  .modal-overlay.open { display:flex; animation:fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .modal { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:2rem; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; animation:slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform:translateY(30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .modal-title { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:700; margin-bottom:1.5rem; }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom:1.25rem; }
+  label { display:block; font-size:0.85rem; color:var(--muted); margin-bottom:0.4rem; font-weight:500; }
+  input, select, textarea {
+    width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:0.7rem 1rem; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.9rem;
+    outline:none; transition:border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,99,255,0.1); }
+  textarea { resize:vertical; min-height:80px; }
+  select option { background:var(--surface); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .option-row { display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem; }
+  .option-row input[type=radio] { width:auto; cursor:pointer; accent-color:var(--accent); }
+
+  /* ── EXAM TAKING ── */
+  #exam-view { display:none; padding:84px 2rem 2rem; max-width:860px; margin:0 auto; }
+  #exam-view.active { display:block; }
+  .exam-header { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
+  .exam-title-big { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:700; }
+  .timer { background:var(--gradient3); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; }
+  .timer.warning { animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+  .progress-bar-wrap { background:var(--surface); border-radius:100px; height:6px; margin-bottom:1.5rem; overflow:hidden; }
+  .progress-bar-fill { height:100%; background:var(--gradient); border-radius:100px; transition:width 0.4s ease; }
+  .question-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.75rem; margin-bottom:1rem; }
+  .q-number { font-size:0.8rem; color:var(--muted); margin-bottom:0.5rem; }
+  .q-text { font-size:1.05rem; font-weight:500; line-height:1.6; margin-bottom:1.25rem; }
+  .option-label {
+    display:flex; align-items:center; gap:0.75rem;
+    padding:0.85rem 1.1rem; border-radius:10px; border:1px solid var(--border);
+    cursor:pointer; transition:all 0.2s; margin-bottom:0.5rem;
+    background:var(--surface);
+  }
+  .option-label:hover { border-color:var(--accent); background:rgba(108,99,255,0.07); }
+  .option-label.selected { border-color:var(--accent); background:rgba(108,99,255,0.12); color:white; }
+  .option-label.correct { border-color:var(--accent3); background:rgba(67,233,123,0.1); }
+  .option-label.wrong { border-color:var(--accent2); background:rgba(255,101,132,0.1); }
+  .option-label input[type=radio] { display:none; }
+  .option-bubble { width:28px; height:28px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700; flex-shrink:0; transition:all 0.2s; }
+  .option-label.selected .option-bubble { border-color:var(--accent); background:var(--accent); color:white; }
+
+  /* ── RESULTS ── */
+  .result-hero { text-align:center; padding:2rem 0; }
+  .score-ring { width:140px; height:140px; border-radius:50%; margin:0 auto 1.5rem; display:flex; align-items:center; justify-content:center; flex-direction:column; position:relative; }
+  .score-ring::before { content:''; position:absolute; inset:0; border-radius:50%; background:conic-gradient(var(--accent) var(--pct), var(--surface) 0); padding:6px; -webkit-mask:radial-gradient(farthest-side,transparent 60%,black 61%); mask:radial-gradient(farthest-side,transparent 60%,black 61%); }
+  .score-pct { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; }
+  .score-label { font-size:0.8rem; color:var(--muted); }
+  .result-grade { display:inline-block; padding:0.4rem 1.5rem; border-radius:100px; font-weight:700; font-size:1.1rem; margin-bottom:1rem; }
+  .grade-a { background:var(--gradient2); color:#0a0a0f; }
+  .grade-b { background:var(--gradient); color:white; }
+  .grade-c { background:var(--gradient3); color:white; }
+  .grade-f { background:rgba(255,101,132,0.2); color:#ff6584; border:1px solid rgba(255,101,132,0.3); }
+
+  /* ── RESULTS TABLE ── */
+  .results-table { width:100%; border-collapse:collapse; }
+  .results-table th { text-align:left; padding:0.75rem 1rem; font-size:0.8rem; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); }
+  .results-table td { padding:0.85rem 1rem; font-size:0.875rem; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .results-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .pct-badge { display:inline-block; padding:0.25rem 0.6rem; border-radius:6px; font-weight:600; font-size:0.8rem; }
+  .pct-high { background:rgba(67,233,123,0.15); color:#43e97b; }
+  .pct-mid { background:rgba(108,99,255,0.15); color:#a89fff; }
+  .pct-low { background:rgba(255,101,132,0.15); color:#ff6584; }
+
+  /* ── TOAST ── */
+  .toast { position:fixed; bottom:2rem; right:2rem; z-index:999; padding:0.85rem 1.5rem; border-radius:12px; font-size:0.875rem; font-weight:500; transform:translateY(100px); transition:transform 0.3s; pointer-events:none; }
+  .toast.show { transform:translateY(0); }
+  .toast-success { background:#43e97b; color:#0a0a0f; }
+  .toast-error { background:#ff6584; color:white; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align:center; padding:4rem 2rem; color:var(--muted); }
+  .empty-icon { font-size:3rem; margin-bottom:1rem; }
+  .empty p { font-size:0.95rem; }
+
+  /* ── QUESTION BANK LIST ── */
+  .q-list-item { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+  .q-list-item:hover { border-color:var(--accent); }
+  .q-list-text { flex:1; }
+  .q-list-text .q-subject { font-size:0.75rem; color:var(--muted); margin-bottom:0.25rem; }
+  .q-list-text .q-main { font-size:0.9rem; }
+  .q-options-preview { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.4rem; }
+  .q-opt { font-size:0.75rem; padding:0.2rem 0.6rem; background:var(--surface); border-radius:6px; color:var(--muted); }
+  .q-opt.correct { background:rgba(67,233,123,0.15); color:#43e97b; }
+
+  /* ── NAME INPUT MODAL ── */
+  .start-name-wrap { display:flex; gap:0.75rem; }
+  .start-name-wrap input { flex:1; }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:640px) {
+    .form-row { grid-template-columns:1fr; }
+    .hero h1 { font-size:2rem; }
+    nav { padding:0 1rem; }
+    .nav-tab span { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="logo">⚡ ExamFlow</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">🏠 <span>Home</span></button>
+    <button class="nav-tab" onclick="showPage('exams')">📋 <span>Exams</span></button>
+    <button class="nav-tab" onclick="showPage('questions')">❓ <span>Questions</span></button>
+    <button class="nav-tab" onclick="showPage('results')">📊 <span>Results</span></button>
+    <button class="nav-tab" onclick="showPage('admin')">⚙️ <span>Admin</span></button>
+  </div>
+</nav>
+
+<!-- ──────────── HOME PAGE ──────────── -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <h1>Smart Online<br/><span>Examination System</span></h1>
+    <p>Create exams, manage questions, and track student performance — all in one place.</p>
+    <div class="hero-stats">
+      <div class="stat-pill">📝 <span id="stat-exams">0</span> Exams</div>
+      <div class="stat-pill">❓ <span id="stat-questions">0</span> Questions</div>
+      <div class="stat-pill">🎓 <span id="stat-results">0</span> Attempts</div>
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="showPage('exams')">Browse Exams →</button>
+  </div>
+
+  <div class="section-header" style="margin-top:2rem;">
+    <div class="section-title">Available <span>Exams</span></div>
+  </div>
+  <div class="cards-grid" id="home-exams-grid">
+    <div class="empty"><div class="empty-icon">📋</div><p>No exams yet. Create one in Admin!</p></div>
+  </div>
+</div>
+
+<!-- ──────────── EXAMS PAGE ──────────── -->
+<div class="page" id="page-exams">
+  <div class="section-header">
+    <div class="section-title">All <span>Exams</span></div>
+    <button class="btn btn-primary" onclick="showPage('admin')">+ Create Exam</button>
+  </div>
+  <div class="cards-grid" id="exams-grid">
+    <div class="empty"><div class="empty-icon">📋</div><p>No exams found.</p></div>
+  </div>
+</div>
+
+<!-- ──────────── QUESTIONS PAGE ──────────── -->
+<div class="page" id="page-questions">
+  <div class="section-header">
+    <div class="section-title">Question <span>Bank</span></div>
+    <button class="btn btn-primary" onclick="openAddQuestion()">+ Add Question</button>
+  </div>
+  <div id="questions-list">
+    <div class="empty"><div class="empty-icon">❓</div><p>No questions yet.</p></div>
+  </div>
+</div>
+
+<!-- ──────────── RESULTS PAGE ──────────── -->
+<div class="page" id="page-results">
+  <div class="section-header">
+    <div class="section-title">Student <span>Results</span></div>
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Exam</th>
+          <th>Score</th>
+          <th>%</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="results-tbody">
+        <tr><td colspan="5" style="text-align:center;padding:3rem;color:var(--muted);">No results yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ──────────── ADMIN PAGE ──────────── -->
+<div class="page" id="page-admin">
+  <div class="section-header">
+    <div class="section-title">Admin <span>Panel</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
+    <!-- Create Exam Card -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.75rem;">
+      <div class="card-badge badge-purple" style="margin-bottom:1rem;">📋 Create Exam</div>
+      <div class="form-group">
+        <label>Exam Title</label>
+        <input type="text" id="admin-exam-title" placeholder="e.g. Mathematics Final Test"/>
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <input type="text" id="admin-exam-subject" placeholder="e.g. Mathematics"/>
+      </div>
+      <div class="form-group">
+        <label>Duration (minutes)</label>
+        <input type="number" id="admin-exam-duration" placeholder="30" value="30"/>
+      </div>
+      <div class="form-group">
+        <label>Select Questions</label>
+        <div id="admin-q-checkboxes" style="max-height:200px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem;">
+          <p style="color:var(--muted);font-size:0.85rem;">Add questions first from Question Bank</p>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="createExam()">Create Exam</button>
+    </div>
+
+    <!-- Add Question Card -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.75rem;">
+      <div class="card-badge badge-green" style="margin-bottom:1rem;">❓ Quick Add Question</div>
+      <div class="form-group">
+        <label>Question Text</label>
+        <textarea id="admin-q-text" placeholder="Enter your question here..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <input type="text" id="admin-q-subject" placeholder="e.g. Mathematics"/>
+      </div>
+      <div class="form-group">
+        <label>Options (select correct one)</label>
+        <div id="admin-options">
+          <div class="option-row"><input type="radio" name="correct" value="0" checked/><input type="text" placeholder="Option A"/></div>
+          <div class="option-row"><input type="radio" name="correct" value="1"/><input type="text" placeholder="Option B"/></div>
+          <div class="option-row"><input type="radio" name="correct" value="2"/><input type="text" placeholder="Option C"/></div>
+          <div class="option-row"><input type="radio" name="correct" value="3"/><input type="text" placeholder="Option D"/></div>
+        </div>
+      </div>
+      <button class="btn btn-success" style="width:100%" onclick="adminAddQuestion()">Add Question</button>
+    </div>
+  </div>
+
+  <!-- Manage Exams -->
+  <div style="margin-top:2rem;">
+    <div class="section-header">
+      <div class="section-title" style="font-size:1.2rem;">Manage <span>Exams</span></div>
+    </div>
+    <div class="cards-grid" id="admin-exams-grid">
+      <div class="empty"><div class="empty-icon">📋</div><p>No exams yet.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────── EXAM TAKING VIEW ──────────── -->
+<div id="exam-view">
+  <div class="exam-header">
+    <div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.25rem;">Now Taking</div>
+      <div class="exam-title-big" id="ev-title">Exam Title</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.25rem;">Time Left</div>
+      <div class="timer" id="ev-timer">30:00</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="ev-progress" style="width:0%"></div>
+  </div>
+  <div id="ev-questions"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:1rem;">
+    <button class="btn btn-success btn-lg" onclick="submitExam()">Submit Exam ✓</button>
+  </div>
+</div>
+
+<!-- ──────────── RESULT VIEW ──────────── -->
+<div id="result-view" style="display:none;padding:84px 2rem 2rem;max-width:700px;margin:0 auto;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2.5rem;">
+    <div class="result-hero">
+      <div class="score-ring" id="rv-ring">
+        <div class="score-pct" id="rv-pct">0%</div>
+        <div class="score-label">Score</div>
+      </div>
+      <div class="result-grade" id="rv-grade">Grade A</div>
+      <h2 style="font-family:'Syne',sans-serif;font-size:1.5rem;margin-bottom:0.5rem;" id="rv-name">Student Name</h2>
+      <p style="color:var(--muted);" id="rv-details">Score: 0 / 0</p>
+    </div>
+    <div style="display:flex;gap:1rem;justify-content:center;margin-top:2rem;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-lg" onclick="showPage('exams')">Take Another Exam</button>
+      <button class="btn btn-secondary btn-lg" onclick="showPage('results')">View All Results</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────── MODALS ──────────── -->
+
+<!-- Add Question Modal -->
+<div class="modal-overlay" id="modal-question">
+  <div class="modal">
+    <div class="modal-title">➕ Add Question</div>
+    <div class="form-group">
+      <label>Question Text</label>
+      <textarea id="m-q-text" placeholder="Enter your question..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <input type="text" id="m-q-subject" placeholder="e.g. Science"/>
+    </div>
+    <div class="form-group">
+      <label>Options (🔘 = correct answer)</label>
+      <div id="m-options">
+        <div class="option-row"><input type="radio" name="m-correct" value="0" checked/><input type="text" placeholder="Option A"/></div>
+        <div class="option-row"><input type="radio" name="m-correct" value="1"/><input type="text" placeholder="Option B"/></div>
+        <div class="option-row"><input type="radio" name="m-correct" value="2"/><input type="text" placeholder="Option C"/></div>
+        <div class="option-row"><input type="radio" name="m-correct" value="3"/><input type="text" placeholder="Option D"/></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+      <button class="btn btn-secondary" onclick="closeModal('modal-question')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveQuestion()">Save Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- Start Exam Modal -->
+<div class="modal-overlay" id="modal-start-exam">
+  <div class="modal">
+    <div class="modal-title">🎯 Start Exam</div>
+    <p style="color:var(--muted);margin-bottom:1.5rem;" id="start-exam-info">Ready to begin?</p>
+    <div class="form-group">
+      <label>Your Name</label>
+      <div class="start-name-wrap">
+        <input type="text" id="student-name-input" placeholder="Enter your full name"/>
+        <button class="btn btn-primary" onclick="confirmStartExam()">Start →</button>
+      </div>
+    </div>
+    <button class="btn btn-secondary" style="width:100%;margin-top:0.5rem;" onclick="closeModal('modal-start-exam')">Cancel</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';  // Same origin
+
+let allQuestions = [];
+let allExams = [];
+let currentExam = null;
+let currentAnswers = [];
+let timerInterval = null;
+let timeLeft = 0;
+let pendingExamId = null;
+
+// ─── PAGE NAVIGATION ────────────────────────────────────────────────────────
+function showPage(name) {
+  // Hide exam/result views
+  document.getElementById('exam-view').classList.remove('active');
+  document.getElementById('result-view').style.display = 'none';
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tab')[['home','exams','questions','results','admin'].indexOf(name)]?.classList.add('active');
+
+  if (name === 'home')      loadHome();
+  if (name === 'exams')     loadExams();
+  if (name === 'questions') loadQuestions();
+  if (name === 'results')   loadResults();
+  if (name === 'admin')     loadAdmin();
+}
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast toast-${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── MODAL ──────────────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ─── API HELPERS ─────────────────────────────────────────────────────────────
+async function apiFetch(url, method='GET', body=null) {
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + url, opts);
+  return r.json();
+}
+
+// ─── LOAD HOME ────────────────────────────────────────────────────────────────
+async function loadHome() {
+  const [exams, questions, results] = await Promise.all([
+    apiFetch('/api/exams'),
+    apiFetch('/api/questions'),
+    apiFetch('/api/results')
+  ]);
+  allExams = exams; allQuestions = questions;
+  document.getElementById('stat-exams').textContent = exams.length;
+  document.getElementById('stat-questions').textContent = questions.length;
+  document.getElementById('stat-results').textContent = results.length;
+  renderExamCards('home-exams-grid', exams, true);
+}
+
+// ─── LOAD EXAMS ──────────────────────────────────────────────────────────────
+async function loadExams() {
+  allExams = await apiFetch('/api/exams');
+  renderExamCards('exams-grid', allExams, true);
+}
+
+function renderExamCards(containerId, exams, showStart) {
+  const g = document.getElementById(containerId);
+  if (!exams.length) { g.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No exams yet.</p></div>'; return; }
+  g.innerHTML = exams.map(e => `
+    <div class="card">
+      <div class="card-badge badge-purple">${e.subject || 'General'}</div>
+      <h3>${e.title}</h3>
+      <div class="card-meta">
+        <div class="meta-item">⏱ ${e.duration} min</div>
+        <div class="meta-item">❓ ${e.questions?.length || 0} questions</div>
+      </div>
+      ${showStart ? `<div class="card-actions"><button class="btn btn-primary" onclick="openStartExam('${e._id}')">Start Exam →</button></div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ─── LOAD QUESTIONS ──────────────────────────────────────────────────────────
+async function loadQuestions() {
+  allQuestions = await apiFetch('/api/questions');
+  const list = document.getElementById('questions-list');
+  if (!allQuestions.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">❓</div><p>No questions yet.</p></div>'; return; }
+  list.innerHTML = allQuestions.map(q => `
+    <div class="q-list-item">
+      <div class="q-list-text">
+        <div class="q-subject">${q.subject || 'General'}</div>
+        <div class="q-main">${q.text}</div>
+        <div class="q-options-preview">
+          ${q.options.map((o,i) => `<span class="q-opt ${i===q.correct?'correct':''}">${o}${i===q.correct?' ✓':''}</span>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteQuestion('${q._id}')">🗑</button>
+    </div>
+  `).join('');
+}
+
+// ─── LOAD RESULTS ────────────────────────────────────────────────────────────
+async function loadResults() {
+  const results = await apiFetch('/api/results');
+  const tbody = document.getElementById('results-tbody');
+  if (!results.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:3rem;color:var(--muted);">No results yet.</td></tr>'; return; }
+  tbody.innerHTML = results.map(r => {
+    const pctClass = r.percentage >= 75 ? 'pct-high' : r.percentage >= 50 ? 'pct-mid' : 'pct-low';
+    const d = new Date(r.submittedAt).toLocaleDateString();
+    return `<tr>
+      <td style="font-weight:500;">${r.studentName}</td>
+      <td style="color:var(--muted);">${r.examTitle}</td>
+      <td>${r.score} / ${r.total}</td>
+      <td><span class="pct-badge ${pctClass}">${r.percentage}%</span></td>
+      <td style="color:var(--muted);">${d}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── LOAD ADMIN ──────────────────────────────────────────────────────────────
+async function loadAdmin() {
+  allQuestions = await apiFetch('/api/questions');
+  allExams = await apiFetch('/api/exams');
+
+  // Populate question checkboxes
+  const box = document.getElementById('admin-q-checkboxes');
+  if (!allQuestions.length) { box.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;">No questions yet. Add below.</p>'; }
+  else {
+    box.innerHTML = allQuestions.map(q => `
+      <label style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.5rem;cursor:pointer;font-size:0.85rem;">
+        <input type="checkbox" value="${q._id}" style="width:auto;accent-color:var(--accent);"/>
+        <span style="color:var(--muted);">[${q.subject||'?'}]</span> ${q.text.substring(0,50)}${q.text.length>50?'...':''}
+      </label>
+    `).join('');
+  }
+
+  // Manage exams grid
+  const g = document.getElementById('admin-exams-grid');
+  if (!allExams.length) { g.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No exams yet.</p></div>'; return; }
+  g.innerHTML = allExams.map(e => `
+    <div class="card">
+      <div class="card-badge badge-purple">${e.subject || 'General'}</div>
+      <h3>${e.title}</h3>
+      <div class="card-meta">
+        <div class="meta-item">⏱ ${e.duration} min</div>
+        <div class="meta-item">❓ ${e.questions?.length || 0} Qs</div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteExam('${e._id}')">🗑 Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── QUESTION CRUD ───────────────────────────────────────────────────────────
+function openAddQuestion() { openModal('modal-question'); }
+
+async function saveQuestion() {
+  const text = document.getElementById('m-q-text').value.trim();
+  const subject = document.getElementById('m-q-subject').value.trim();
+  const optInputs = document.querySelectorAll('#m-options .option-row input[type=text]');
+  const correct = parseInt(document.querySelector('#m-options input[type=radio]:checked').value);
+  const options = Array.from(optInputs).map(i => i.value.trim());
+  if (!text || options.some(o => !o)) { toast('Fill all fields!', 'error'); return; }
+  await apiFetch('/api/questions', 'POST', { text, subject, options, correct });
+  toast('Question added! ✓');
+  closeModal('modal-question');
+  loadQuestions();
+  loadAdmin();
+}
+
+async function adminAddQuestion() {
+  const text = document.getElementById('admin-q-text').value.trim();
+  const subject = document.getElementById('admin-q-subject').value.trim();
+  const optInputs = document.querySelectorAll('#admin-options .option-row input[type=text]');
+  const correct = parseInt(document.querySelector('#admin-options input[type=radio]:checked').value);
+  const options = Array.from(optInputs).map(i => i.value.trim());
+  if (!text || options.some(o => !o)) { toast('Fill all fields!', 'error'); return; }
+  await apiFetch('/api/questions', 'POST', { text, subject, options, correct });
+  toast('Question added! ✓');
+  document.getElementById('admin-q-text').value = '';
+  document.getElementById('admin-q-subject').value = '';
+  optInputs.forEach(i => i.value = '');
+  loadAdmin();
+}
+
+async function deleteQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  await apiFetch('/api/questions/' + id, 'DELETE');
+  toast('Deleted!'); loadQuestions(); loadAdmin();
+}
+
+// ─── EXAM CRUD ───────────────────────────────────────────────────────────────
+async function createExam() {
+  const title = document.getElementById('admin-exam-title').value.trim();
+  const subject = document.getElementById('admin-exam-subject').value.trim();
+  const duration = parseInt(document.getElementById('admin-exam-duration').value);
+  const checked = document.querySelectorAll('#admin-q-checkboxes input[type=checkbox]:checked');
+  const questions = Array.from(checked).map(c => c.value);
+  if (!title || !questions.length) { toast('Fill title & select questions!', 'error'); return; }
+  await apiFetch('/api/exams', 'POST', { title, subject, duration, questions });
+  toast('Exam created! ✓');
+  document.getElementById('admin-exam-title').value = '';
+  document.getElementById('admin-exam-subject').value = '';
+  document.getElementById('admin-exam-duration').value = '30';
+  loadAdmin();
+}
+
+async function deleteExam(id) {
+  if (!confirm('Delete this exam?')) return;
+  await apiFetch('/api/exams/' + id, 'DELETE');
+  toast('Deleted!'); loadAdmin();
+}
+
+// ─── START EXAM ──────────────────────────────────────────────────────────────
+function openStartExam(examId) {
+  pendingExamId = examId;
+  const exam = allExams.find(e => e._id === examId);
+  document.getElementById('start-exam-info').textContent = `📋 ${exam?.title} — ${exam?.questions?.length || '?'} questions • ${exam?.duration} min`;
+  document.getElementById('student-name-input').value = '';
+  openModal('modal-start-exam');
+}
+
+async function confirmStartExam() {
+  const name = document.getElementById('student-name-input').value.trim();
+  if (!name) { toast('Enter your name!', 'error'); return; }
+  closeModal('modal-start-exam');
+  await startExam(pendingExamId, name);
+}
+
+async function startExam(examId, studentName) {
+  currentExam = await apiFetch('/api/exams/' + examId);
+  currentAnswers = new Array(currentExam.questions.length).fill(-1);
+
+  // Hide pages, show exam view
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('result-view').style.display = 'none';
+  const ev = document.getElementById('exam-view');
+  ev.classList.add('active');
+  ev.dataset.student = studentName;
+
+  document.getElementById('ev-title').textContent = currentExam.title;
+  renderExamQuestions();
+  startTimer(currentExam.duration * 60);
+}
+
+function renderExamQuestions() {
+  const container = document.getElementById('ev-questions');
+  const letters = ['A','B','C','D'];
+  container.innerHTML = currentExam.questions.map((q, qi) => `
+    <div class="question-card">
+      <div class="q-number">Question ${qi + 1} of ${currentExam.questions.length}</div>
+      <div class="q-text">${q.text}</div>
+      ${q.options.map((opt, oi) => `
+        <label class="option-label" id="opt-${qi}-${oi}" onclick="selectAnswer(${qi}, ${oi})">
+          <input type="radio" name="q${qi}" value="${oi}"/>
+          <span class="option-bubble">${letters[oi]}</span>
+          <span>${opt}</span>
+        </label>
+      `).join('')}
+    </div>
+  `).join('');
+  updateProgress();
+}
+
+function selectAnswer(qi, oi) {
+  currentAnswers[qi] = oi;
+  // Reset options for this question
+  currentExam.questions[qi].options.forEach((_, i) => {
+    document.getElementById(`opt-${qi}-${i}`)?.classList.remove('selected');
+  });
+  document.getElementById(`opt-${qi}-${oi}`)?.classList.add('selected');
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = currentAnswers.filter(a => a !== -1).length;
+  const total = currentExam.questions.length;
+  document.getElementById('ev-progress').style.width = ((answered / total) * 100) + '%';
+}
+
+function startTimer(seconds) {
+  timeLeft = seconds;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+    const s = String(timeLeft % 60).padStart(2, '0');
+    const t = document.getElementById('ev-timer');
+    t.textContent = `${m}:${s}`;
+    if (timeLeft <= 60) t.classList.add('warning');
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitExam(); }
+  }, 1000);
+}
+
+async function submitExam() {
+  clearInterval(timerInterval);
+  const studentName = document.getElementById('exam-view').dataset.student;
+  const answers = currentAnswers.map(a => a === -1 ? 0 : a);
+  const res = await apiFetch('/api/results', 'POST', { studentName, examId: currentExam._id, answers });
+
+  // Show result
+  document.getElementById('exam-view').classList.remove('active');
+  const rv = document.getElementById('result-view');
+  rv.style.display = 'block';
+
+  const pct = res.percentage;
+  document.getElementById('rv-ring').style.setProperty('--pct', pct + '%');
+  document.getElementById('rv-pct').textContent = pct + '%';
+  document.getElementById('rv-name').textContent = `Well done, ${studentName}!`;
+  document.getElementById('rv-details').textContent = `You scored ${res.score} out of ${res.total} questions`;
+
+  const grade = document.getElementById('rv-grade');
+  if (pct >= 90) { grade.textContent = '🏆 Grade A+'; grade.className = 'result-grade grade-a'; }
+  else if (pct >= 75) { grade.textContent = '⭐ Grade A'; grade.className = 'result-grade grade-a'; }
+  else if (pct >= 60) { grade.textContent = '👍 Grade B'; grade.className = 'result-grade grade-b'; }
+  else if (pct >= 50) { grade.textContent = '🤔 Grade C'; grade.className = 'result-grade grade-c'; }
+  else { grade.textContent = '📚 Try Again'; grade.className = 'result-grade grade-f'; }
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+loadHome();
+</script>
+</body>
+</html>
